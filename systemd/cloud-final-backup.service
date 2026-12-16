@@ -1,0 +1,9 @@
+[Unit]
+Description=Encrypted PostgreSQL backup to local RustFS S3 (cloud-final-project)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/cloud-final-project
+ExecStart=/home/ubuntu/cloud-final-project/scripts/backup_db.sh

@@ -1,12 +1,16 @@
+name: cloud-final-project
+
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     restart: unless-stopped
     init: true
     oom_score_adj: -500
     mem_limit: 512m
     cpus: 1.0
     pids_limit: 200
+    security_opt:
+      - "no-new-privileges:true"
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -64,10 +68,14 @@ services:
     restart: unless-stopped
     init: true
     oom_score_adj: 300
-    mem_limit: 276m
-    memswap_limit: 276m
+    mem_limit: 300m
+    memswap_limit: 300m
     cpus: 0.5
     pids_limit: 100
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
     env_file: .env
     depends_on:
       db:

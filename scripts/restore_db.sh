@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_DIR="${PROJECT_DIR:-/home/ubuntu/lab4}"
+PROJECT_DIR="${PROJECT_DIR:-/home/ubuntu/cloud-final-project}"
 ENV_FILE="${PROJECT_DIR}/.env"
-KEY_FILE="${BACKUP_KEY_FILE:-/etc/lab-backup.key}"
+KEY_FILE="${BACKUP_KEY_FILE:-/etc/cloud-final-backup.key}"
 TARGET_KEY="${1:-}"
 
 if [[ ! -f "$ENV_FILE" ]]; then
@@ -43,7 +43,12 @@ s3 = boto3.client(
     aws_access_key_id=os.environ["S3_ACCESS_KEY"],
     aws_secret_access_key=os.environ["S3_SECRET_KEY"],
     region_name=os.environ.get("S3_REGION", "us-east-1"),
-    config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+    config=Config(
+        signature_version="s3v4",
+        s3={"addressing_style": "path"},
+        request_checksum_calculation="when_required",
+        response_checksum_validation="when_required",
+    ),
 )
 
 if not target:

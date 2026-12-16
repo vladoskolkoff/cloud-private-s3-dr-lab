@@ -38,7 +38,7 @@ def create_chaos_router(get_db_dep) -> APIRouter:
 
     @chaos_router.get("/health")
     def system_healthcheck(db: Session = Depends(get_db_dep)):
-        # 1. Проверка доступности PostgreSQL запросом SELECT 1
+        # 1. Verify PostgreSQL connectivity
         try:
             db.execute(text("SELECT 1"))
         except Exception as exc:
@@ -47,22 +47,21 @@ def create_chaos_router(get_db_dep) -> APIRouter:
                 detail=f"Database unavailable: {exc}",
             )
 
-        # 2. Считывание oom_score_adj текущего процесса из /proc/self/oom_score_adj
+        # 2. Read oom_score_adj directly from /proc/self
         oom_score_adj_raw = read_sys_file("/proc/self/oom_score_adj")
         try:
             oom_score_adj = int(oom_score_adj_raw)
         except ValueError:
             oom_score_adj = None
 
-        # 3. Считывание текущей памяти и жесткого лимита из cgroups v2
+        # 3. Read current memory usage and hard limit from cgroups v2
         mem_current_raw = read_sys_file("/sys/fs/cgroup/memory.current")
         mem_max_raw = read_sys_file("/sys/fs/cgroup/memory.max")
 
-        # 4. Парсинг счетчика oom_kill из /sys/fs/cgroup/memory.events
+        # 4. Parse cgroup oom_kill counter
         mem_events_raw = read_sys_file("/sys/fs/cgroup/memory.events")
         oom_kill_count = parse_oom_kill_count(mem_events_raw)
 
-        # 5. Возврат JSON-паспорта
         return {
             "status": "ok",
             "worker_pid": os.getpid(),
@@ -74,9 +73,8 @@ def create_chaos_router(get_db_dep) -> APIRouter:
 
     @chaos_router.post("/chaos/deadlock")
     async def trigger_worker_deadlock():
-        # Синхронный time.sleep(20) внутри async def блокирует Event Loop воркера на 20 с,
-        # воркер перестает отправлять heartbeat мастеру Gunicorn, и через --timeout 10 с
-        # мастер принудительно убивает этот PID сигналом SIGKILL и запускает новый воркер.
+        # Blocking time.sleep inside async def freezes the worker's event loop,
+        # forcing Gunicorn master watchdog (--timeout 10) to kill and respawn it.
         time.sleep(20)
         return {
             "status": "survived",
@@ -94,7 +92,7 @@ def create_chaos_router(get_db_dep) -> APIRouter:
         blocks = []
         for _ in range(size_mb):
             buf = bytearray(chunk_size)
-            # Запись в каждую 4 КБ страницу гарантирует физическое выделение ОЗУ (anon-rss)
+            # Touch every 4 KiB page so Linux commits physical anon-rss pages
             for offset in range(0, chunk_size, 4096):
                 buf[offset] = 1
             blocks.append(buf)
@@ -104,7 +102,6 @@ def create_chaos_router(get_db_dep) -> APIRouter:
             "allocated_mb": size_mb,
             "worker_pid": os.getpid(),
         }
-
 
     @chaos_router.get("/whoami")
     def whoami(request: Request):

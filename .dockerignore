@@ -1,6 +1,9 @@
 .venv
 .git
 __pycache__
+*.pyc
 *.pdf
 *.png
-1.txt
+*.enc
+*.sha256
+*.key

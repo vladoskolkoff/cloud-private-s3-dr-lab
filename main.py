@@ -15,7 +15,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sess
 from chaos import create_chaos_router
 
 DATABASE_URL = (
-    f"postgresql+psycopg2://{os.environ['POSTGRES_USER']}:{os.environ['POSTGRES_PASSWORD']}"
+    f"postgresql+psycopg://{os.environ['POSTGRES_USER']}:{os.environ['POSTGRES_PASSWORD']}"
     f"@{os.environ.get('POSTGRES_HOST', 'db')}:5432/{os.environ['POSTGRES_DB']}"
 )
 S3_BUCKET = os.environ["S3_BUCKET"]
@@ -31,7 +31,12 @@ def _client(endpoint: str):
         aws_access_key_id=os.environ["S3_ACCESS_KEY"],
         aws_secret_access_key=os.environ["S3_SECRET_KEY"],
         region_name=S3_REGION,
-        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
     )
 
 
@@ -40,7 +45,11 @@ def _client(endpoint: str):
 s3_internal = _client(os.environ["S3_ENDPOINT"])
 s3_public = _client(os.environ.get("S3_PUBLIC_ENDPOINT", os.environ["S3_ENDPOINT"]))
 
-engine = create_engine(DATABASE_URL, pool_pre_ping=True)
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    pool_use_lifo=True,
+)
 SessionLocal = sessionmaker(bind=engine)
 
 
