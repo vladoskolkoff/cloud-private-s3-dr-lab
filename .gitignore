@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.key
+*.crt
+*.pem
+*.enc
+*.sha256
+*.sql
+*.gz
+*.pdf
+*.png
+1.txt

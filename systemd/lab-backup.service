@@ -1,0 +1,9 @@
+[Unit]
+Description=Encrypted PostgreSQL backup to local RustFS S3
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/ubuntu/lab4
+ExecStart=/home/ubuntu/lab4/scripts/backup_db.sh
